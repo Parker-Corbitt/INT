@@ -32,7 +32,7 @@ flowchart LR
 
 ### Riot API Key
 
-Riot API key creation is simple. Simply go to their [developer portal]{developer.riotgames.com} and generate your api key. They expire every 24 hours, and are rate limited to 20 requests every second and 100 every 2 minutes. The `data.py` file accounts for this limit when building the database, and as such it does take quite a long time, Hence the existence of the sqlite database in the first place.
+Riot API key creation is simple. Simply go to their [developer portal](developer.riotgames.com) and generate your api key. They expire every 24 hours, and are rate limited to 20 requests every second and 100 every 2 minutes. The `data.py` file accounts for this limit when building the database, and as such it does take quite a long time, Hence the existence of the sqlite database in the first place.
 
 ### Dependencies
 
