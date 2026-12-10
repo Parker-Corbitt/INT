@@ -93,6 +93,8 @@ def testRequest(endpoint: str, parameters: dict[str, any], key: str):
 
 if __name__ == "__main__":
     
+    #working on database
+    
     parser = argparse.ArgumentParser(description="I.N.T., The only inter predictor you'll ever need")
     parser.add_argument("-k", "--key", type=str, required=True, help="Your Riot API key. These expire every 24 hours, so make sure yours is good if your requests are failing.")
     parser.add_argument("-d", "--database", type=str, required=False, help="Override for the default database name. Use if you want to create a second database.")
