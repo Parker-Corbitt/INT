@@ -16,9 +16,8 @@ def connectDB(database: str) -> sqlite3.Connection:
 
 def seedPlayers() -> list[int]:
     """
-    Seeds players from each rank/division such that
-    a BFS through each match allows for more player
-    population. 
+    Seeds players from each rank/division.
+    BFS through each match allows for more player population. 
     """
     
     l_tiers = [
@@ -45,4 +44,15 @@ def seedPlayers() -> list[int]:
         )
 
 if __name__ == "__main__":
+    """
+    From the match endpoint, participants are listed as PUUIDS, so usernames aren't necessary after the first couple
+    endOfGameResult - should be filtered out if the game was terminated/someone afk'ed (900 seconds or less)
+    gameEndTimestamp - add max time played of any participant to gameStartTimeStamp
+    queue-id - 
+    gameEndedInSurrender - game ended in a surrender after 15
+    teamId - 100 for blue, 200 for red
+    ChampionID - as it says
+        ChampionTransform for Kayn
+    ChampionName
+    """
     print("Bang")
