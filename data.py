@@ -2,8 +2,19 @@ import sqlite3
 import requests
 import argparse
 import json
+import time
 
 _URL = "https://americas.api.riotgames.com"
+_PLATFORM_URL = "https://na1.api.riotgames.com"
+
+_ranks = ["iron", "bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "challenger"]
+_tier = ["IV", "III", "II", "I"]
+
+_apex_endpoints = {
+    "master": "/lol/league/v4/masterleagues/by-queue/{queue}",
+    "grandmaster": "/lol/league/v4/grandmasterleagues/by-queue/{queue}",
+    "challenger": "/lol/league/v4/challengerleagues/by-queue/{queue}",
+}
 
 def connectDB(database : str = "int.db") -> sqlite3.Connection:
     """
@@ -41,38 +52,51 @@ def connectDB(database : str = "int.db") -> sqlite3.Connection:
     
     return conn
 
-def seedPlayers() -> list[int]:
+def seedPlayers(key: str) -> list[list[str]]:
     """
-    Seeds players from each rank/division.
-    BFS through each match allows for more player population. 
-    
-    TODO, DEFINITELY NOT DONE
+    hits the League-V4 endpoint in order to grab puuids from each rank.
+    The indices of the list map to rank/division, with the value at each being the
+    encrypted puuid. We're only taking from solo queue, so theoretically each ranked
+    player has to have been active at least in the current year of play. 
     
     """
     
-    l_tiers = [
-        "IRON", 
-        "BRONZE", 
-        "SILVER", 
-        "GOLD", 
-        "PLATINUM", 
-        "EMERALD", 
-        "DIAMOND"
-    ]
+    players : list[list[str]] = []
+    # League-V4 uses the string queue name for queueId 420 (Ranked Solo/Duo)
+    queue = "RANKED_SOLO_5x5"
+    headers = {"X-Riot-Token": key}
     
-    h_tiers = [
-        "MASTER",
-        "GRANDMASTER",
-        "CHALLENGER"
-    ]
+    def fetch_json(url: str):
+        while True:
+            response = requests.get(url, headers=headers)
+            if response.status_code == 429:
+                retry_after = int(response.headers.get("Retry-After", 1))
+                time.sleep(retry_after)
+                continue
+            response.raise_for_status()
+            return response.json()
     
-    divisions = ["IV", "III", "II", "I"]
-    
-    for tier, division in l_tiers, divisions:
-        response = requests.get(
-            
-        )
-    return None
+    for rank in _ranks:
+        rank_players : list[str] = []
+        
+        if rank in _apex_endpoints:
+            url = _PLATFORM_URL + _apex_endpoints[rank].format(queue=queue)
+            data = fetch_json(url)
+            entries = data.get("entries", [])
+            if entries:
+                rank_players.append(entries[0]["puuid"])
+            time.sleep(0.06)
+        else:
+            for division in _tier:
+                url = _PLATFORM_URL + f"/lol/league/v4/entries/{queue}/{rank.upper()}/{division}"
+                entries = fetch_json(url)
+                if entries:
+                    rank_players.append(entries[0]["puuid"])
+                time.sleep(0.06)
+                
+        players.append(rank_players)
+        
+    return players
 
         
 def testRequest(endpoint: str, parameters: dict[str, any], key: str):
@@ -95,7 +119,7 @@ if __name__ == "__main__":
     
     #working on database
     
-    parser = argparse.ArgumentParser(description="I.N.T., The only inter predictor you'll ever need")
+    parser = argparse.ArgumentParser(description="I.N.T., The only int-er predictor you'll ever need")
     parser.add_argument("-k", "--key", type=str, required=True, help="Your Riot API key. These expire every 24 hours, so make sure yours is good if your requests are failing.")
     parser.add_argument("-d", "--database", type=str, required=False, help="Override for the default database name. Use if you want to create a second database.")
     parser.add_argument("-t", "--test", type=None, required=False, help="Test a basic preformed request with the passed key, printing the result.")
@@ -109,10 +133,7 @@ if __name__ == "__main__":
         conn = connectDB()
         
     if args.test:
-        parameters = {"queue" : 420, "start" : 0, "count": 100}
-        response = testRequest("/lol/match/v5/matches/by-puuid/GFtzn6dX9dnYFBl2rTpZColNAubz1THE_H6taX3c2LzubQCSWp9KHWWVNGjR8PzQFtj205REQUZ5AA/ids", parameters, key)
-        x = response.json()
-        print(x)
+        print(seedPlayers(key))
         
     # Verifies the DB creation
     # cursor = conn.cursor()
